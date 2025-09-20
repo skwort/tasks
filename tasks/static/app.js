@@ -147,6 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 category_rank: rank,
                 title: '',
                 body: '',
+                project_id: window.currentProjectId,
             }),
         }).catch((error) => console.error('Error creating task:', error));
 
@@ -171,4 +172,77 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initialise everything on DOMContentLoaded
     initialise();
+});
+
+// Project management functions
+function switchProject(projectId) {
+    if (projectId && projectId !== window.currentProjectId.toString()) {
+        window.location.href = `/projects/${projectId}`;
+    }
+}
+
+function showAddProjectDialog() {
+    document.getElementById('add-project-dialog').style.display = 'flex';
+    document.getElementById('project-name').focus();
+}
+
+function hideAddProjectDialog() {
+    document.getElementById('add-project-dialog').style.display = 'none';
+    // Clear form
+    document.getElementById('add-project-form').reset();
+}
+
+// Handle add project form submission
+document.addEventListener('DOMContentLoaded', () => {
+    const addProjectForm = document.getElementById('add-project-form');
+    if (addProjectForm) {
+        addProjectForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(addProjectForm);
+            const projectData = {
+                name: formData.get('name'),
+                description: formData.get('description') || ''
+            };
+
+            try {
+                const response = await fetch('/api/projects', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(projectData)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    // Redirect to the new project
+                    window.location.href = `/projects/${result.project.id}`;
+                } else {
+                    const error = await response.json();
+                    alert(`Error creating project: ${error.error}`);
+                }
+            } catch (error) {
+                console.error('Error creating project:', error);
+                alert('Error creating project. Please try again.');
+            }
+        });
+    }
+
+    // Close dialog when clicking overlay
+    const dialogOverlay = document.getElementById('add-project-dialog');
+    if (dialogOverlay) {
+        dialogOverlay.addEventListener('click', (e) => {
+            if (e.target === dialogOverlay) {
+                hideAddProjectDialog();
+            }
+        });
+    }
+
+    // Close dialog with Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dialogOverlay.style.display === 'flex') {
+            hideAddProjectDialog();
+        }
+    });
 });

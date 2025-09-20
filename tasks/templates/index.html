@@ -2,14 +2,27 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Tasks</title>
+    <title>{% if current_project %}{{ current_project.name }} - {% endif %}Tasks</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
     <script src="{{ url_for('static', filename='app.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
     <div class="container">
-    <h1>TASKS</h1>
+        <div class="header">
+            <h1>TASKS</h1>
+            <div class="project-selector">
+                <label for="project-select">Project:</label>
+                <select id="project-select" onchange="switchProject(this.value)">
+                    {% for project in all_projects %}
+                    <option value="{{ project.id }}" {% if current_project and project.id == current_project.id %}selected{% endif %}>
+                        {{ project.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <button id="add-project-button" onclick="showAddProjectDialog()">+ Project</button>
+            </div>
+        </div>
         <div class="lists">
             <div>
                 <h3>Now</h3>
@@ -74,6 +87,32 @@
         </div>
         <button id="add-task-button">+</button>
     </div>
+
+    <!-- Add Project Dialog -->
+    <div id="add-project-dialog" class="dialog-overlay" style="display: none;">
+        <div class="dialog">
+            <h3>Create New Project</h3>
+            <form id="add-project-form">
+                <div class="form-group">
+                    <label for="project-name">Project Name:</label>
+                    <input type="text" id="project-name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="project-description">Description (optional):</label>
+                    <textarea id="project-description" name="description"></textarea>
+                </div>
+                <div class="form-buttons">
+                    <button type="button" onclick="hideAddProjectDialog()">Cancel</button>
+                    <button type="submit">Create Project</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Pass current project ID to JavaScript
+        window.currentProjectId = {{ current_project.id if current_project else 1 }};
+    </script>
 </body>
 </html>
 

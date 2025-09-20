@@ -45,8 +45,9 @@ ul {
 #unsched {
     min-height: 10rem;
     max-height: fit-content;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: 10px; /* Spacing between items */
+    grid-template-columns: repeat(auto-fill, 20rem);
+    gap: 20px; /* Spacing between items */
+    justify-content: space-evenly;
     background-color: #222;
     padding: 10px;
     border-radius: 5px;
@@ -68,6 +69,9 @@ li {
     border-radius: 5px;
     display: block;
     flex-direction: column;
+    width: 20rem;
+    min-width: 0;
+    overflow-wrap: break-word;
 }
 
 .drag-handle {
@@ -132,4 +136,151 @@ li {
 
 #add-task-button:hover {
     background-color: #555;
+}
+
+/* Project selector styles */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.project-selector {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14pt;
+}
+
+.project-selector label {
+    color: #ccc;
+}
+
+.project-selector select {
+    background-color: #333;
+    color: white;
+    border: 1px solid #555;
+    padding: 5px 10px;
+    font-family: monospace;
+    font-size: 14pt;
+    border-radius: 3px;
+    min-width: 150px;
+}
+
+.project-selector select:focus {
+    outline: none;
+    border-color: #777;
+}
+
+#add-project-button {
+    background-color: #444;
+    color: white;
+    border: 1px solid #555;
+    padding: 5px 10px;
+    font-family: monospace;
+    font-size: 12pt;
+    cursor: pointer;
+    border-radius: 3px;
+}
+
+#add-project-button:hover {
+    background-color: #555;
+}
+
+/* Dialog styles */
+.dialog-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.dialog {
+    background-color: #333;
+    border: 1px solid #555;
+    border-radius: 5px;
+    padding: 20px;
+    max-width: 400px;
+    width: 90%;
+    color: white;
+}
+
+.dialog h3 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    color: #ccc;
+}
+
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    padding: 8px;
+    background-color: #222;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 3px;
+    font-family: monospace;
+    font-size: 14pt;
+    box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: #777;
+}
+
+.form-group textarea {
+    height: 60px;
+    resize: vertical;
+}
+
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.form-buttons button {
+    padding: 8px 16px;
+    font-family: monospace;
+    font-size: 14pt;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.form-buttons button[type="button"] {
+    background-color: #555;
+    color: white;
+    border: 1px solid #666;
+}
+
+.form-buttons button[type="submit"] {
+    background-color: #444;
+    color: white;
+    border: 1px solid #555;
+}
+
+.form-buttons button:hover {
+    background-color: #666;
 }
