@@ -21,7 +21,9 @@ class Project(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(64))
     description: Mapped[Optional[str]] = mapped_column(String(256))
-    created_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_date: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow
+    )
 
     # Relationship to tasks
     tasks: Mapped[List["Task"]] = relationship(back_populates="project")
@@ -31,8 +33,10 @@ class Project(Base):
             "id": self.id,
             "name": self.name,
             "description": self.description,
-            "created_date": self.created_date.isoformat() if self.created_date else None,
-            "task_count": len(self.tasks) if self.tasks else 0
+            "created_date": self.created_date.isoformat()
+            if self.created_date
+            else None,
+            "task_count": len(self.tasks) if self.tasks else 0,
         }
 
     def __repr__(self) -> str:
@@ -53,7 +57,9 @@ class Task(Base):
     category_rank: Mapped[int] = mapped_column(Integer())
     title: Mapped[Optional[str]] = mapped_column(String(64))
     body: Mapped[Optional[str]] = mapped_column(String(256))
-    project_id: Mapped[Optional[int]] = mapped_column(ForeignKey("projects.id"))
+    project_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("projects.id")
+    )
 
     # Relationship to project
     project: Mapped[Optional["Project"]] = relationship(back_populates="tasks")
@@ -88,7 +94,7 @@ class Task(Base):
             "body": self.body,
             "project_id": self.project_id,
             "total_time_seconds": self.get_total_time_seconds(),
-            "active_timer": active_timer.to_dict() if active_timer else None
+            "active_timer": active_timer.to_dict() if active_timer else None,
         }
 
     def __repr__(self) -> str:
@@ -106,12 +112,16 @@ class TimeEntry(Base):
     __tablename__ = "time_entries"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    task_id: Mapped[int] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE")
+    )
     start_time: Mapped[datetime] = mapped_column(DateTime)
     end_time: Mapped[Optional[datetime]] = mapped_column(DateTime)
     duration_seconds: Mapped[Optional[int]] = mapped_column(Integer)
     notes: Mapped[Optional[str]] = mapped_column(Text)
-    created_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_date: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow
+    )
 
     # Relationship to task
     task: Mapped["Task"] = relationship(back_populates="time_entries")
@@ -140,12 +150,14 @@ class TimeEntry(Base):
         return {
             "id": self.id,
             "task_id": self.task_id,
-            "start_time": self.start_time.isoformat() if self.start_time else None,
+            "start_time": self.start_time.isoformat()
+            if self.start_time
+            else None,
             "end_time": self.end_time.isoformat() if self.end_time else None,
             "duration_seconds": self.duration_seconds,
             "notes": self.notes,
             "is_active": self.is_active(),
-            "elapsed_seconds": self.get_elapsed_seconds()
+            "elapsed_seconds": self.get_elapsed_seconds(),
         }
 
     def __repr__(self) -> str:
@@ -170,10 +182,11 @@ def setup_db(db_uri, echo=True):
 
         # Create default project for new installations
         from sqlalchemy.orm import Session
+
         with Session(engine) as temp_session:
             default_project = Project(
                 name="Personal Tasks",
-                description="Default project for personal task management"
+                description="Default project for personal task management",
             )
             temp_session.add(default_project)
             temp_session.commit()

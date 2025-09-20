@@ -44,8 +44,8 @@ def test_api_tasks_get_ok(client):
     response = client.get("/api/tasks")
     assert response.status_code == http.HTTPStatus.OK
     assert len(response.json) == 1
-    # Task should include the project_id assigned automatically
-    expected_task = {**task, "project_id": 1}  # Default project ID
+    # Task should include the project_id assigned automatically and timer fields
+    expected_task = {**task, "project_id": 1, "total_time_seconds": 0, "active_timer": None}  # Default project ID
     assert response.json[0] == expected_task
 
 
@@ -109,8 +109,8 @@ def test_api_tasks_patch_ok(client):
     response = client.get("/api/tasks")
     assert response.status_code == http.HTTPStatus.OK
     assert len(response.json) == 1
-    # Task should include the project_id assigned automatically
-    expected_update = {**update, "project_id": 1}  # Default project ID
+    # Task should include the project_id assigned automatically and timer fields
+    expected_update = {**update, "project_id": 1, "total_time_seconds": 0, "active_timer": None}  # Default project ID
     assert response.json[0] == expected_update
 
 
@@ -463,3 +463,285 @@ def test_project_view_route_not_found(client):
     """
     response = client.get("/projects/99999")
     assert response.status_code == http.HTTPStatus.NOT_FOUND
+
+
+# Time Tracking API Tests
+
+def test_timer_start_ok(client):
+    """
+    Test POST /api/tasks/<id>/timer/start endpoint.
+    """
+    # Create a task first
+    task = {
+        "id": 12345,
+        "category": "unsched",
+        "category_rank": 0,
+        "title": "Test Task",
+        "body": "This is some test body",
+    }
+    client.post("/api/tasks", json=task)
+
+    # Start timer
+    response = client.post("/api/tasks/12345/timer/start")
+    assert response.status_code == http.HTTPStatus.CREATED
+
+    result = response.json
+    assert result["message"] == "Timer started successfully."
+    assert "timer" in result
+    assert result["timer"]["task_id"] == 12345
+    assert result["timer"]["start_time"] is not None
+    assert result["timer"]["end_time"] is None
+    assert result["timer"]["is_active"] is True
+
+
+def test_timer_start_task_not_found(client):
+    """
+    Test POST /api/tasks/<id>/timer/start when task doesn't exist.
+    """
+    response = client.post("/api/tasks/99999/timer/start")
+    assert response.status_code == http.HTTPStatus.NOT_FOUND
+    assert "Task not found" in response.json["error"]
+
+
+def test_timer_start_already_active(client):
+    """
+    Test POST /api/tasks/<id>/timer/start when another timer is already running.
+    """
+    # Create two tasks
+    task1 = {"id": 11111, "category": "unsched", "category_rank": 0, "title": "Task 1", "body": "Body 1"}
+    task2 = {"id": 22222, "category": "unsched", "category_rank": 0, "title": "Task 2", "body": "Body 2"}
+    client.post("/api/tasks", json=task1)
+    client.post("/api/tasks", json=task2)
+
+    # Start timer on first task
+    response = client.post("/api/tasks/11111/timer/start")
+    assert response.status_code == http.HTTPStatus.CREATED
+
+    # Try to start timer on second task (should fail)
+    response = client.post("/api/tasks/22222/timer/start")
+    assert response.status_code == http.HTTPStatus.CONFLICT
+    assert "Another timer is already running" in response.json["error"]
+    assert "active_timer" in response.json
+
+
+def test_timer_stop_ok(client):
+    """
+    Test POST /api/tasks/<id>/timer/stop endpoint.
+    """
+    # Create a task and start timer
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    client.post("/api/tasks", json=task)
+    client.post("/api/tasks/12345/timer/start")
+
+    # Stop timer
+    response = client.post("/api/tasks/12345/timer/stop")
+    assert response.status_code == http.HTTPStatus.OK
+
+    result = response.json
+    assert result["message"] == "Timer stopped successfully."
+    assert "timer" in result
+    assert result["timer"]["task_id"] == 12345
+    assert result["timer"]["start_time"] is not None
+    assert result["timer"]["end_time"] is not None
+    assert result["timer"]["duration_seconds"] is not None
+    assert result["timer"]["is_active"] is False
+
+
+def test_timer_stop_task_not_found(client):
+    """
+    Test POST /api/tasks/<id>/timer/stop when task doesn't exist.
+    """
+    response = client.post("/api/tasks/99999/timer/stop")
+    assert response.status_code == http.HTTPStatus.NOT_FOUND
+    assert "Task not found" in response.json["error"]
+
+
+def test_timer_stop_no_active_timer(client):
+    """
+    Test POST /api/tasks/<id>/timer/stop when no active timer exists.
+    """
+    # Create a task without starting timer
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    client.post("/api/tasks", json=task)
+
+    # Try to stop timer
+    response = client.post("/api/tasks/12345/timer/stop")
+    assert response.status_code == http.HTTPStatus.NOT_FOUND
+    assert "No active timer found for this task" in response.json["error"]
+
+
+def test_timer_status_ok(client):
+    """
+    Test GET /api/tasks/<id>/timer endpoint.
+    """
+    # Create a task and start timer
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    client.post("/api/tasks", json=task)
+    client.post("/api/tasks/12345/timer/start")
+
+    # Get timer status
+    response = client.get("/api/tasks/12345/timer")
+    assert response.status_code == http.HTTPStatus.OK
+
+    result = response.json
+    assert result["task_id"] == 12345
+    assert result["active_timer"] is not None
+    assert result["active_timer"]["task_id"] == 12345
+    assert result["active_timer"]["is_active"] is True
+
+
+def test_timer_status_no_active_timer(client):
+    """
+    Test GET /api/tasks/<id>/timer when no timer is active.
+    """
+    # Create a task without starting timer
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    client.post("/api/tasks", json=task)
+
+    # Get timer status
+    response = client.get("/api/tasks/12345/timer")
+    assert response.status_code == http.HTTPStatus.OK
+
+    result = response.json
+    assert result["task_id"] == 12345
+    assert result["active_timer"] is None
+
+
+def test_timer_status_task_not_found(client):
+    """
+    Test GET /api/tasks/<id>/timer when task doesn't exist.
+    """
+    response = client.get("/api/tasks/99999/timer")
+    assert response.status_code == http.HTTPStatus.NOT_FOUND
+    assert "Task not found" in response.json["error"]
+
+
+def test_time_entries_get_ok(client):
+    """
+    Test GET /api/tasks/<id>/time-entries endpoint.
+    """
+    # Create a task, start and stop timer to create time entry
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    client.post("/api/tasks", json=task)
+    client.post("/api/tasks/12345/timer/start")
+    client.post("/api/tasks/12345/timer/stop")
+
+    # Get time entries
+    response = client.get("/api/tasks/12345/time-entries")
+    assert response.status_code == http.HTTPStatus.OK
+
+    result = response.json
+    assert result["task_id"] == 12345
+    assert result["total_time_seconds"] >= 0
+    assert len(result["time_entries"]) == 1
+    assert result["time_entries"][0]["task_id"] == 12345
+    assert result["time_entries"][0]["duration_seconds"] is not None
+
+
+def test_time_entries_get_task_not_found(client):
+    """
+    Test GET /api/tasks/<id>/time-entries when task doesn't exist.
+    """
+    response = client.get("/api/tasks/99999/time-entries")
+    assert response.status_code == http.HTTPStatus.NOT_FOUND
+    assert "Task not found" in response.json["error"]
+
+
+def test_active_timers_get_ok(client):
+    """
+    Test GET /api/time-entries/active endpoint.
+    """
+    # Initially no active timers
+    response = client.get("/api/time-entries/active")
+    assert response.status_code == http.HTTPStatus.OK
+    assert response.json["active_timer"] is None
+
+    # Create a task and start timer
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    client.post("/api/tasks", json=task)
+    client.post("/api/tasks/12345/timer/start")
+
+    # Check active timer
+    response = client.get("/api/time-entries/active")
+    assert response.status_code == http.HTTPStatus.OK
+    assert response.json["active_timer"] is not None
+    assert response.json["active_timer"]["task_id"] == 12345
+    assert response.json["active_timer"]["is_active"] is True
+
+
+def test_task_serialization_includes_timer_data(client):
+    """
+    Test that GET /api/tasks includes timer data in task serialization.
+    """
+    # Create a task and add some timer activity
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    client.post("/api/tasks", json=task)
+    client.post("/api/tasks/12345/timer/start")
+    client.post("/api/tasks/12345/timer/stop")
+
+    # Get tasks and verify timer data is included
+    response = client.get("/api/tasks")
+    assert response.status_code == http.HTTPStatus.OK
+
+    tasks = response.json
+    assert len(tasks) == 1
+    task_data = tasks[0]
+
+    # Check timer-related fields are present
+    assert "total_time_seconds" in task_data
+    assert "active_timer" in task_data
+    assert task_data["total_time_seconds"] >= 0  # Should have recorded time
+    assert task_data["active_timer"] is None  # Timer was stopped
+
+
+def test_timer_integration_workflow(client):
+    """
+    Test complete timer workflow: start -> check status -> stop -> verify data.
+    """
+    # Create a task
+    task = {"id": 12345, "category": "unsched", "category_rank": 0, "title": "Test Task", "body": "Test body"}
+    response = client.post("/api/tasks", json=task)
+    assert response.status_code == http.HTTPStatus.CREATED
+
+    # Start timer
+    response = client.post("/api/tasks/12345/timer/start")
+    assert response.status_code == http.HTTPStatus.CREATED
+    start_response = response.json
+
+    # Check timer status
+    response = client.get("/api/tasks/12345/timer")
+    assert response.status_code == http.HTTPStatus.OK
+    assert response.json["active_timer"] is not None
+
+    # Check global active timer
+    response = client.get("/api/time-entries/active")
+    assert response.status_code == http.HTTPStatus.OK
+    assert response.json["active_timer"]["task_id"] == 12345
+
+    # Stop timer
+    response = client.post("/api/tasks/12345/timer/stop")
+    assert response.status_code == http.HTTPStatus.OK
+    stop_response = response.json
+
+    # Verify timer was stopped
+    response = client.get("/api/tasks/12345/timer")
+    assert response.status_code == http.HTTPStatus.OK
+    assert response.json["active_timer"] is None
+
+    # Verify no global active timer
+    response = client.get("/api/time-entries/active")
+    assert response.status_code == http.HTTPStatus.OK
+    assert response.json["active_timer"] is None
+
+    # Check time entries were created
+    response = client.get("/api/tasks/12345/time-entries")
+    assert response.status_code == http.HTTPStatus.OK
+    entries_data = response.json
+    assert entries_data["total_time_seconds"] >= 0
+    assert len(entries_data["time_entries"]) == 1
+
+    # Verify task includes timer data
+    response = client.get("/api/tasks")
+    task_data = response.json[0]
+    assert task_data["total_time_seconds"] >= 0
+    assert task_data["active_timer"] is None

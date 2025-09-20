@@ -28,13 +28,23 @@
                 <h3>Now</h3>
                 <ul id="must-do" class="task-list">
                     {% for task in must_do %}
-                    <li id="{{ task.id }}">
+                    <li id="{{ task.id }}"{% if task.get_active_timer() %} class="has-active-timer"{% endif %}>
                         <div class="drag-handle">
                             ⠿
+                            <button class="timer-btn{% if task.get_active_timer() %} active{% endif %}" data-task-id="{{ task.id }}">{% if task.get_active_timer() %}⏹{% else %}▶{% endif %}</button>
                             <button class="delete-btn">✖</button>
                         </div>
                         <div class="card-title" contenteditable="true" placeholder="Title" spellcheck="false">{{ task.title }}</div>
                         <div class="card-body" contenteditable="true" placeholder="Details" spellcheck="false">{{ task.body}}</div>
+                        <div class="timer-display" data-task-id="{{ task.id }}">
+                            <span class="active-timer" style="visibility: {% if task.get_active_timer() %}visible{% else %}hidden{% endif %};">{% if task.get_active_timer() %}00:00:00{% else %}--:--:--{% endif %}</span>
+                            <span class="total-time">
+                                {%- set total_seconds = task.get_total_time_seconds() -%}
+                                {%- set hours = total_seconds // 3600 -%}
+                                {%- set minutes = (total_seconds % 3600) // 60 -%}
+                                {%- if hours > 0 -%}{{ hours }}h {{ minutes }}m{%- else -%}{{ minutes }}m{%- endif -%}
+                            </span>
+                        </div>
                     </li>
                     {% endfor %}
                 </ul>
@@ -43,13 +53,23 @@
                 <h3>Next</h3>
                 <ul id="should-do" class="task-list">
                     {% for task in should_do %}
-                    <li id="{{ task.id }}">
+                    <li id="{{ task.id }}"{% if task.get_active_timer() %} class="has-active-timer"{% endif %}>
                         <div class="drag-handle">
                             ⠿
+                            <button class="timer-btn{% if task.get_active_timer() %} active{% endif %}" data-task-id="{{ task.id }}">{% if task.get_active_timer() %}⏹{% else %}▶{% endif %}</button>
                             <button class="delete-btn">✖</button>
                         </div>
                         <div class="card-title" contenteditable="true" placeholder="Title" spellcheck="false">{{ task.title }}</div>
                         <div class="card-body" contenteditable="true" placeholder="Details" spellcheck="false">{{ task.body}}</div>
+                        <div class="timer-display" data-task-id="{{ task.id }}">
+                            <span class="active-timer" style="visibility: {% if task.get_active_timer() %}visible{% else %}hidden{% endif %};">{% if task.get_active_timer() %}00:00:00{% else %}--:--:--{% endif %}</span>
+                            <span class="total-time">
+                                {%- set total_seconds = task.get_total_time_seconds() -%}
+                                {%- set hours = total_seconds // 3600 -%}
+                                {%- set minutes = (total_seconds % 3600) // 60 -%}
+                                {%- if hours > 0 -%}{{ hours }}h {{ minutes }}m{%- else -%}{{ minutes }}m{%- endif -%}
+                            </span>
+                        </div>
                     </li>
                     {% endfor %}
                 </ul>
@@ -58,13 +78,23 @@
                 <h3>Later</h3>
                 <ul id="will-do" class="task-list">
                     {% for task in will_do %}
-                    <li id="{{ task.id }}">
+                    <li id="{{ task.id }}"{% if task.get_active_timer() %} class="has-active-timer"{% endif %}>
                         <div class="drag-handle">
                             ⠿
+                            <button class="timer-btn{% if task.get_active_timer() %} active{% endif %}" data-task-id="{{ task.id }}">{% if task.get_active_timer() %}⏹{% else %}▶{% endif %}</button>
                             <button class="delete-btn">✖</button>
                         </div>
                         <div class="card-title" contenteditable="true" placeholder="Title" spellcheck="false">{{ task.title }}</div>
                         <div class="card-body" contenteditable="true" placeholder="Details" spellcheck="false">{{ task.body}}</div>
+                        <div class="timer-display" data-task-id="{{ task.id }}">
+                            <span class="active-timer" style="visibility: {% if task.get_active_timer() %}visible{% else %}hidden{% endif %};">{% if task.get_active_timer() %}00:00:00{% else %}--:--:--{% endif %}</span>
+                            <span class="total-time">
+                                {%- set total_seconds = task.get_total_time_seconds() -%}
+                                {%- set hours = total_seconds // 3600 -%}
+                                {%- set minutes = (total_seconds % 3600) // 60 -%}
+                                {%- if hours > 0 -%}{{ hours }}h {{ minutes }}m{%- else -%}{{ minutes }}m{%- endif -%}
+                            </span>
+                        </div>
                     </li>
                     {% endfor %}
                 </ul>
@@ -74,13 +104,23 @@
             <h3>Unscheduled Tasks</h3>
             <ul id="unsched" class="task-list">
                 {% for task in unsched %}
-                <li id="{{ task.id }}">
+                <li id="{{ task.id }}"{% if task.get_active_timer() %} class="has-active-timer"{% endif %}>
                     <div class="drag-handle">
                         ⠿
+                        <button class="timer-btn{% if task.get_active_timer() %} active{% endif %}" data-task-id="{{ task.id }}">{% if task.get_active_timer() %}⏹{% else %}▶{% endif %}</button>
                         <button class="delete-btn">✖</button>
                     </div>
                     <div class="card-title" contenteditable="true" placeholder="Title" spellcheck="false">{{ task.title }}</div>
                     <div class="card-body" contenteditable="true" placeholder="Details" spellcheck="false">{{ task.body}}</div>
+                    <div class="timer-display" data-task-id="{{ task.id }}">
+                        <span class="active-timer" style="visibility: {% if task.get_active_timer() %}visible{% else %}hidden{% endif %};">{% if task.get_active_timer() %}00:00:00{% else %}--:--:--{% endif %}</span>
+                        <span class="total-time">
+                            {%- set total_seconds = task.get_total_time_seconds() -%}
+                            {%- set hours = total_seconds // 3600 -%}
+                            {%- set minutes = (total_seconds % 3600) // 60 -%}
+                            {%- if hours > 0 -%}{{ hours }}h {{ minutes }}m{%- else -%}{{ minutes }}m{%- endif -%}
+                        </span>
+                    </div>
                 </li>
                 {% endfor %}
             </ul>

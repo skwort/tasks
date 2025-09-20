@@ -20,6 +20,7 @@ def create_app(config=None) -> flask.Flask:
 
     # Register blueprints
     from .routes import main
+
     app.register_blueprint(main)
 
     return app

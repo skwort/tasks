@@ -67,7 +67,7 @@ li {
     box-sizing: border-box;
     word-wrap: break-word;
     border-radius: 5px;
-    display: block;
+    display: flex;
     flex-direction: column;
     width: 20rem;
     min-width: 0;
@@ -87,7 +87,7 @@ li {
     border-radius: 5px 5px 0 0;
 }
 
-.drag-handle button {
+.drag-handle .delete-btn {
     position: absolute;
     color:#bbb;
     background-color: #444;
@@ -98,9 +98,16 @@ li {
     font-size: 12px;
     cursor: pointer;
     border-radius: 2px;
+    padding: 2px 4px;
+    font-family: monospace;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.drag-handle button:hover {
+.drag-handle .delete-btn:hover {
     background-color: #666;
 }
 
@@ -114,6 +121,8 @@ li {
     font-size: 11pt;
     outline: none;
     white-space: pre-wrap;
+    flex-grow: 1;
+    min-height: 1.2em;
 }
 
 .card-title:empty:before,
@@ -283,4 +292,79 @@ li {
 
 .form-buttons button:hover {
     background-color: #666;
+}
+
+/* Timer component styles */
+.drag-handle .timer-btn {
+    position: absolute;
+    color: #bbb;
+    background-color: #444;
+    top: 5px;
+    right: 27px;
+    border: none;
+    text-align: center;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 2px;
+    padding: 2px 4px;
+    font-family: monospace;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.drag-handle .timer-btn:hover {
+    background-color: #666;
+}
+
+.drag-handle .timer-btn.active {
+    background-color: #d65d0e;
+    color: white;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 50% { opacity: 1; }
+    25%, 75% { opacity: 0.7; }
+}
+
+.timer-display {
+    margin-top: 8px;
+    padding-top: 5px;
+    border-top: 1px solid #555;
+    font-size: 10pt;
+    color: #888;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 16px;
+    flex-shrink: 0;
+}
+
+.active-timer {
+    color: #d65d0e;
+    font-weight: bold;
+    font-family: monospace;
+    background-color: #2a1a0a;
+    padding: 2px 4px;
+    border-radius: 2px;
+    font-size: 10pt;
+    min-width: 60px;
+    text-align: center;
+}
+
+.total-time {
+    font-size: 9pt;
+}
+
+/* Task card with active timer styling */
+li.has-active-timer {
+    border-color: #d65d0e;
+    box-shadow: 0 0 5px rgba(214, 93, 14, 0.3);
+}
+
+li.has-active-timer .drag-handle {
+    background-color: #3a2a1a;
 }
