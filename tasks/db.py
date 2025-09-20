@@ -7,7 +7,7 @@ from sqlalchemy.orm import scoped_session
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm import relationship
 from sqlalchemy import create_engine
-from sqlalchemy import String, Integer, DateTime, ForeignKey
+from sqlalchemy import String, Integer, DateTime, ForeignKey, Text
 from typing import Optional, List
 
 
@@ -58,14 +58,37 @@ class Task(Base):
     # Relationship to project
     project: Mapped[Optional["Project"]] = relationship(back_populates="tasks")
 
+    # Relationship to time entries
+    time_entries: Mapped[List["TimeEntry"]] = relationship(
+        back_populates="task", cascade="all, delete-orphan"
+    )
+
+    def get_total_time_seconds(self) -> int:
+        """Calculate total time from all completed time entries"""
+        total = 0
+        for entry in self.time_entries:
+            if entry.duration_seconds:
+                total += entry.duration_seconds
+        return total
+
+    def get_active_timer(self) -> Optional["TimeEntry"]:
+        """Get currently running timer for this task"""
+        for entry in self.time_entries:
+            if entry.is_active():
+                return entry
+        return None
+
     def to_dict(self) -> dict:
+        active_timer = self.get_active_timer()
         return {
             "id": self.id,
             "category": self.category,
             "category_rank": self.category_rank,
             "title": self.title,
             "body": self.body,
-            "project_id": self.project_id
+            "project_id": self.project_id,
+            "total_time_seconds": self.get_total_time_seconds(),
+            "active_timer": active_timer.to_dict() if active_timer else None
         }
 
     def __repr__(self) -> str:
@@ -75,6 +98,65 @@ class Task(Base):
             f"    category={self.category!r},\n"
             f"    category_rank={self.category_rank!r},\n"
             f"    title={self.title!r}\n"
+            f")"
+        )
+
+
+class TimeEntry(Base):
+    __tablename__ = "time_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    start_time: Mapped[datetime] = mapped_column(DateTime)
+    end_time: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    duration_seconds: Mapped[Optional[int]] = mapped_column(Integer)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    # Relationship to task
+    task: Mapped["Task"] = relationship(back_populates="time_entries")
+
+    def calculate_duration(self):
+        """Calculate duration if end_time exists"""
+        if self.end_time and self.start_time:
+            delta = self.end_time - self.start_time
+            self.duration_seconds = int(delta.total_seconds())
+
+    def is_active(self) -> bool:
+        """Check if this is an active timer (no end_time)"""
+        return self.end_time is None
+
+    def get_elapsed_seconds(self) -> int:
+        """Get elapsed seconds for active timer or duration for completed timer"""
+        if self.is_active():
+            # Calculate elapsed time from start_time to now
+            delta = datetime.utcnow() - self.start_time
+            return int(delta.total_seconds())
+        elif self.duration_seconds:
+            return self.duration_seconds
+        return 0
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "task_id": self.task_id,
+            "start_time": self.start_time.isoformat() if self.start_time else None,
+            "end_time": self.end_time.isoformat() if self.end_time else None,
+            "duration_seconds": self.duration_seconds,
+            "notes": self.notes,
+            "is_active": self.is_active(),
+            "elapsed_seconds": self.get_elapsed_seconds()
+        }
+
+    def __repr__(self) -> str:
+        status = "ACTIVE" if self.is_active() else "COMPLETED"
+        duration = self.get_elapsed_seconds()
+        return (
+            f"TimeEntry("
+            f"id={self.id!r}, "
+            f"task_id={self.task_id!r}, "
+            f"status={status}, "
+            f"duration={duration}s"
             f")"
         )
 

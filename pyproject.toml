@@ -7,6 +7,7 @@ dependencies = [
   "flask",
   "gunicorn",
   "sqlalchemy",
+  "alembic",
 ]
 
 [project.optional-dependencies]
